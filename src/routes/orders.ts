@@ -9,6 +9,21 @@ const statuses: Status[] = ["preparing", "shipped", "delivered", "cancelled"];
 
 type OrderBody = { userId?: unknown; productId?: unknown; quantity?: unknown };
 
+export function scheduleDelivery(id: number): void {
+  setTimeout(async () => {
+    try {
+      const orders: Order[] = await db.getData("/orders");
+      const order = orders.find((o) => o.id === id);
+      if (order && order.status === "shipped") {
+        order.status = "delivered";
+        await db.push("/orders", orders);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }, 20000);
+}
+
 router.post("/", async (req, res) => {
   const body: OrderBody = req.body ?? {};
   const { userId, productId, quantity } = body;
@@ -100,6 +115,10 @@ router.patch("/:id/status", async (req, res) => {
 
   order.status = status;
   await db.push("/orders", orders);
+
+  if (status === "shipped") {
+    scheduleDelivery(order.id);
+  }
 
   res.json(order);
 });
