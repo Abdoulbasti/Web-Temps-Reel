@@ -1,6 +1,8 @@
 import express, { NextFunction, Request, Response } from "express";
 import { db, initDb } from "./db";
 import ordersRouter, { scheduleDelivery } from "./routes/orders";
+import productsRouter from "./routes/products";
+import usersRouter from "./routes/users";
 import { Order } from "./types";
 
 const app = express();
@@ -12,9 +14,15 @@ app.use(express.static("public"));
 app.get("/events", (req, res) => {
 });
 
+app.use("/users", usersRouter);
+app.use("/products", productsRouter);
 app.use("/orders", ordersRouter);
 
-app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+app.use((err: Error & { type?: string }, req: Request, res: Response, next: NextFunction) => {
+  if (err.type === "entity.parse.failed") {
+    res.status(400).json({ error: "JSON invalide" });
+    return;
+  }
   console.error(err);
   res.status(500).json({ error: "Erreur interne du serveur" });
 });

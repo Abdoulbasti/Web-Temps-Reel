@@ -24,6 +24,28 @@ export function scheduleDelivery(id: number): void {
   }, 20000);
 }
 
+router.get("/", async (req, res) => {
+  const orders: Order[] = await db.getData("/orders");
+  res.json(orders);
+});
+
+router.get("/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) {
+    res.status(400).json({ error: "id invalide" });
+    return;
+  }
+
+  const orders: Order[] = await db.getData("/orders");
+  const order = orders.find((o) => o.id === id);
+  if (!order) {
+    res.status(404).json({ error: "Commande introuvable" });
+    return;
+  }
+
+  res.json(order);
+});
+
 router.post("/", async (req, res) => {
   const body: OrderBody = req.body ?? {};
   const { userId, productId, quantity } = body;
