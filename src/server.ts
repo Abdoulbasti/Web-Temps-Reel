@@ -1,4 +1,5 @@
 import express, { NextFunction, Request, Response } from "express";
+import { initDb } from "./db";
 
 const app = express();
 const PORT = 3000;
@@ -15,6 +16,7 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
 });
 
 async function start(): Promise<void> {
+  await initDb();
   app.listen(PORT, () => {
     console.log(`Serveur lancé sur http://localhost:${PORT}`);
   });
