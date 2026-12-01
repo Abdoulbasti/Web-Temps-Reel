@@ -1,0 +1,23 @@
+import express, { NextFunction, Request, Response } from "express";
+
+const app = express();
+const PORT = 3000;
+
+app.use(express.json());
+app.use(express.static("public"));
+
+app.get("/events", (req, res) => {
+});
+
+app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+  console.error(err);
+  res.status(500).json({ error: "Erreur interne du serveur" });
+});
+
+async function start(): Promise<void> {
+  app.listen(PORT, () => {
+    console.log(`Serveur lancé sur http://localhost:${PORT}`);
+  });
+}
+
+start();
