@@ -69,4 +69,36 @@ router.post("/", async (req, res) => {
   res.status(201).json(order);
 });
 
+router.post("/:id/cancel", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) {
+    res.status(400).json({ error: "id invalide" });
+    return;
+  }
+
+  const orders: Order[] = await db.getData("/orders");
+  const order = orders.find((o) => o.id === id);
+  if (!order) {
+    res.status(404).json({ error: "Commande introuvable" });
+    return;
+  }
+
+  if (order.status !== "preparing") {
+    res.status(409).json({ error: "Seule une commande en préparation peut être annulée" });
+    return;
+  }
+
+  const products: Product[] = await db.getData("/products");
+  const product = products.find((p) => p.id === order.productId);
+  if (product) {
+    product.stock += order.quantity;
+    await db.push("/products", products);
+  }
+
+  order.status = "cancelled";
+  await db.push("/orders", orders);
+
+  res.json(order);
+});
+
 export default router;
