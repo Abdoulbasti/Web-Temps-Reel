@@ -1,8 +1,11 @@
 import { Router } from "express";
 import { db } from "../db";
-import { Order, Product, User } from "../types";
+import { Order, Product, Status, User } from "../types";
 
 const router = Router();
+
+const nextStatus: Partial<Record<Status, Status>> = { preparing: "shipped", shipped: "delivered" };
+const statuses: Status[] = ["preparing", "shipped", "delivered", "cancelled"];
 
 type OrderBody = { userId?: unknown; productId?: unknown; quantity?: unknown };
 
@@ -67,6 +70,38 @@ router.post("/", async (req, res) => {
   await db.push("/orders", orders);
 
   res.status(201).json(order);
+});
+
+router.patch("/:id/status", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) {
+    res.status(400).json({ error: "id invalide" });
+    return;
+  }
+
+  const body: { status?: unknown } = req.body ?? {};
+  const status = statuses.find((s) => s === body.status);
+  if (!status) {
+    res.status(400).json({ error: "status manquant ou invalide" });
+    return;
+  }
+
+  const orders: Order[] = await db.getData("/orders");
+  const order = orders.find((o) => o.id === id);
+  if (!order) {
+    res.status(404).json({ error: "Commande introuvable" });
+    return;
+  }
+
+  if (status !== nextStatus[order.status]) {
+    res.status(409).json({ error: `Passage de ${order.status} à ${status} interdit` });
+    return;
+  }
+
+  order.status = status;
+  await db.push("/orders", orders);
+
+  res.json(order);
 });
 
 router.post("/:id/cancel", async (req, res) => {
