@@ -1,5 +1,6 @@
 import express, { NextFunction, Request, Response } from "express";
 import { initDb } from "./db";
+import ordersRouter from "./routes/orders";
 
 const app = express();
 const PORT = 3000;
@@ -9,6 +10,8 @@ app.use(express.static("public"));
 
 app.get("/events", (req, res) => {
 });
+
+app.use("/orders", ordersRouter);
 
 app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
   console.error(err);
